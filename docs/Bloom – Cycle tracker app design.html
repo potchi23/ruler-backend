@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bloom – Cycle tracker app design</title>
+<meta name="claude:search" content="A Figma-style design canvas with six mobile screens for a Flo-like period and cycle tracking app called Bloom: home, calendar, symptom log, insights, anonymous community chat and privacy settings. Light and dark appearance. Also described as a period tracker UI kit or women's health app mockup.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eceaf0;--dot:#d3cfdc;--card:#fff;--ink:#2a2233;--mute:#8a8196;--pink:#ff5d8f;--pink2:#ffe3ec;--lav:#b9a5f5;--lav2:#ece6fd;--teal:#4cc9b0;--line:#eee9f3;--frame:#1d1824;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16121c;--dot:#2a2433;--card:#231d2c;--ink:#f4eff9;--mute:#a79eb5;--pink2:#4a2434;--lav2:#33294d;--line:#2f2839;--frame:#0b0910}}
+:root[data-theme="dark"]{--bg:#16121c;--dot:#2a2433;--card:#231d2c;--ink:#f4eff9;--mute:#a79eb5;--pink2:#4a2434;--lav2:#33294d;--line:#2f2839;--frame:#0b0910}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{padding:28px 32px 8px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:var(--mute)}
+.feat{display:flex;gap:8px;flex-wrap:wrap;padding:8px 32px 0}
+.feat span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:12px}
+.canvas{overflow-x:auto;padding:24px 32px 48px;background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:22px 22px;margin-top:16px}
+.row{display:flex;gap:44px;width:max-content}
+.frame h3{margin:0 0 8px;font-size:12px;color:var(--mute);font-weight:600}
+.phone{width:290px;height:600px;border-radius:38px;background:var(--bg);border:9px solid var(--frame);position:relative;overflow:hidden;box-shadow:0 20px 40px rgba(40,20,70,.18)}
+.scr{height:100%;padding:34px 16px 70px;overflow:hidden;background:var(--bg)}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:90px;height:20px;background:var(--frame);border-radius:0 0 14px 14px;z-index:3}
+.tabs{position:absolute;bottom:0;left:0;right:0;height:58px;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;font-size:10px;color:var(--mute)}
+.tabs div{text-align:center}.tabs b{display:block;font-size:18px;font-weight:400}.tabs .on{color:var(--pink)}
+.t{font-size:20px;font-weight:700;margin:0 0 10px}.sm{font-size:12px;color:var(--mute)}
+.card{background:var(--card);border-radius:18px;padding:12px;margin-bottom:10px;border:1px solid var(--line)}
+.week{display:flex;justify-content:space-between;margin-bottom:10px}
+.d{width:34px;text-align:center;font-size:10px;color:var(--mute)}.d i{display:block;font-style:normal;width:30px;height:30px;line-height:30px;margin:3px auto 0;border-radius:50%;font-size:13px;color:var(--ink)}
+.d.p i{background:var(--pink);color:#fff}.d.f i{background:var(--lav2)}.d.now i{outline:2px solid var(--ink)}
+.ring{width:190px;height:190px;border-radius:50%;margin:6px auto 12px;background:conic-gradient(var(--pink) 0 17%,var(--lav2) 17% 40%,var(--lav) 40% 52%,var(--lav2) 52% 100%);display:grid;place-items:center}
+.ring div{width:152px;height:152px;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring b{font-size:26px}
+.btn{display:block;width:100%;background:var(--pink);color:#fff;border:0;border-radius:99px;padding:12px;font-weight:700;font-size:14px;text-align:center}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 11px;margin:0 4px 6px 0;font-size:12px}
+.chip.on{background:var(--pink2);border-color:var(--pink);color:var(--pink);font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
+.cal .h{color:var(--mute);font-size:10px}.cal span{aspect-ratio:1;display:grid;place-items:center;border-radius:50%}
+.cal .p{background:var(--pink);color:#fff}.cal .pp{border:1.5px dashed var(--pink);color:var(--pink)}.cal .f{background:var(--lav2)}.cal .o{background:var(--lav);color:#fff}
+.leg{display:flex;gap:10px;font-size:10px;color:var(--mute);margin:8px 0;flex-wrap:wrap}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:80px;margin-top:8px}.bars div{flex:1;background:var(--lav);border-radius:6px 6px 0 0}.bars .cur{background:var(--pink)}
+.stat{display:flex;gap:8px}.stat .card{flex:1;margin:0;text-align:center}.stat b{font-size:22px;display:block}
+.post{font-size:12px}.post .who{font-weight:700;margin-bottom:2px}.post .meta{color:var(--mute);margin-top:6px;font-size:11px}
+.set{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+.tg{width:38px;height:22px;border-radius:99px;background:var(--line);position:relative}.tg::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.tg.on{background:var(--teal)}.tg.on::after{left:18px}
+.theme{position:absolute;right:32px;top:28px;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:99px;padding:6px 12px;cursor:pointer}
+</style>
+</head>
+<body>
+<header><h1>🌸 Bloom — cycle tracker app design</h1><p>A Flo-style UI kit: 6 key screens on a Figma-like canvas. Scroll sideways to browse.</p></header>
+<button class="theme" onclick="var r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark'">◐ Theme</button>
+<div class="feat"><span>Period &amp; ovulation predictions</span><span>Fertile window</span><span>Symptom &amp; mood logging</span><span>Health insights</span><span>Secret Chat community</span><span>Pregnancy mode</span><span>PIN &amp; anonymous mode</span><span>Reminders</span></div>
+
+<div class="canvas"><div class="row">
+
+<div class="frame"><h3>01 · Today</h3><div class="phone"><div class="notch"></div><div class="scr">
+<div class="sm">Tuesday, 15 December</div><p class="t">Hi, Anna 👋</p>
+<div class="week"><div class="d p">M<i>9</i></div><div class="d">T<i>10</i></div><div class="d f">W<i>11</i></div><div class="d f">T<i>12</i></div><div class="d f">F<i>13</i></div><div class="d f now">S<i>14</i></div><div class="d f">S<i>15</i></div></div>
+<div class="ring"><div><span class="sm">Cycle day</span><b>14</b><span style="color:var(--lav);font-weight:700;font-size:12px">Ovulation day</span></div></div>
+<div class="card" style="text-align:center"><b>High chance of getting pregnant</b><div class="sm">Next period in 14 days</div></div>
+<span class="btn">Log symptoms</span>
+<div class="card" style="margin-top:10px"><div class="sm">Daily insight</div><b style="font-size:13px">Why you may feel more energetic around ovulation</b></div>
+</div><div class="tabs"><div class="on"><b>●</b>Today</div><div><b>▦</b>Calendar</div><div><b>✚</b>Log</div><div><b>◔</b>Insights</div><div><b>💬</b>Chat</div></div></div></div>
+
+<div class="frame"><h3>02 · Calendar</h3><div class="phone"><div class="notch"></div><div class="scr">
+<p class="t">December 2026</p>
+<div class="card"><div class="cal" id="cal"></div>
+<div class="leg"><span><i style="background:var(--pink)"></i>Period</span><span><i style="border:1.5px dashed var(--pink)"></i>Predicted</span><span><i style="background:var(--lav2)"></i>Fertile</span><span><i style="background:var(--lav)"></i>Ovulation</span></div></div>
+<div class="card"><b>Cycle history</b><div class="sm">Avg. cycle 28 days · period 5 days</div></div>
+<span class="btn">Edit period dates</span>
+</div><div class="tabs"><div><b>●</b>Today</div><div class="on"><b>▦</b>Calendar</div><div><b>✚</b>Log</div><div><b>◔</b>Insights</div><div><b>💬</b>Chat</div></div></div></div>
+
+<div class="frame"><h3>03 · Log symptoms</h3><div class="phone"><div class="notch"></div><div class="scr">
+<p class="t">How are you today?</p>
+<div class="sm" style="margin-bottom:6px">Mood</div><span class="chip on">😊 Happy</span><span class="chip">😢 Sad</span><span class="chip on">⚡ Energetic</span><span class="chip">😤 Irritable</span>
+<div class="sm" style="margin:8px 0 6px">Symptoms</div><span class="chip">Cramps</span><span class="chip on">Headache</span><span class="chip">Bloating</span><span class="chip">Acne</span><span class="chip">Tender breasts</span>
+<div class="sm" style="margin:8px 0 6px">Flow</div><span class="chip">Light</span><span class="chip">Medium</span><span class="chip">Heavy</span>
+<div class="sm" style="margin:8px 0 6px">Discharge &amp; sex</div><span class="chip on">Egg white</span><span class="chip">Protected sex</span><span class="chip">Ovulation test +</span>
+<div class="sm" style="margin:8px 0 6px">Lifestyle</div><span class="chip">💧 Water 6/8</span><span class="chip">😴 Sleep 7h</span><span class="chip">🏃 Workout</span>
+<span class="btn" style="margin-top:8px">Save</span>
+</div><div class="tabs"><div><b>●</b>Today</div><div><b>▦</b>Calendar</div><div class="on"><b>✚</b>Log</div><div><b>◔</b>Insights</div><div><b>💬</b>Chat</div></div></div></div>
+
+<div class="frame"><h3>04 · Insights</h3><div class="phone"><div class="notch"></div><div class="scr">
+<p class="t">Your cycle</p>
+<div class="stat"><div class="card"><b>28</b><span class="sm">avg cycle</span></div><div class="card"><b>5</b><span class="sm">avg period</span></div></div>
+<div class="card" style="margin-top:10px"><b>Last 6 cycles</b><div class="bars"><div style="height:80%"></div><div style="height:72%"></div><div style="height:85%"></div><div style="height:78%"></div><div style="height:76%"></div><div class="cur" style="height:50%"></div></div></div>
+<div class="card"><b>Symptom patterns</b><div class="sm">Headaches often appear 2 days before your period</div></div>
+<div class="card"><b>Health report</b><div class="sm">Export a PDF for your doctor</div></div>
+<div class="card" style="background:var(--lav2)"><b>Articles for you</b><div class="sm">Understanding PMS · Sleep &amp; hormones</div></div>
+</div><div class="tabs"><div><b>●</b>Today</div><div><b>▦</b>Calendar</div><div><b>✚</b>Log</div><div class="on"><b>◔</b>Insights</div><div><b>💬</b>Chat</div></div></div></div>
+
+<div class="frame"><h3>05 · Secret Chat</h3><div class="phone"><div class="notch"></div><div class="scr">
+<p class="t">Secret Chat</p>
+<span class="chip on">All</span><span class="chip">Cycle</span><span class="chip">Pregnancy</span><span class="chip">Wellness</span>
+<div class="card post" style="margin-top:6px"><div class="who">🦋 Anonymous Butterfly</div>Is anyone else more tired right before ovulation? Looking for tips!<div class="meta">♡ 42 · 💬 18</div></div>
+<div class="card post"><div class="who">🌙 Quiet Moon</div>My cycle got regular after changing my sleep schedule.<div class="meta">♡ 87 · 💬 31</div></div>
+<div class="card post"><div class="who">🌷 Gentle Tulip</div>Questions to ask your doctor at a first checkup?<div class="meta">♡ 25 · 💬 12</div></div>
+<span class="btn">+ New post</span>
+</div><div class="tabs"><div><b>●</b>Today</div><div><b>▦</b>Calendar</div><div><b>✚</b>Log</div><div><b>◔</b>Insights</div><div class="on"><b>💬</b>Chat</div></div></div></div>
+
+<div class="frame"><h3>06 · Profile &amp; privacy</h3><div class="phone"><div class="notch"></div><div class="scr">
+<p class="t">Settings</p>
+<div class="set"><span>🔒 PIN / Face ID lock</span><i class="tg on"></i></div>
+<div class="set"><span>🕶 Anonymous mode</span><i class="tg on"></i></div>
+<div class="set"><span>🔔 Period reminder</span><i class="tg on"></i></div>
+<div class="set"><span>💊 Pill reminder</span><i class="tg"></i></div>
+<div class="set"><span>💧 Water reminder</span><i class="tg"></i></div>
+<div class="set"><span>🤰 Pregnancy mode</span><i class="tg"></i></div>
+<div class="set"><span>👥 Partner sharing</span><span class="sm">Off ›</span></div>
+<div class="set"><span>⬇ Export my data</span><span class="sm">›</span></div>
+<div class="set"><span>🗑 Delete my data</span><span class="sm">›</span></div>
+</div><div class="tabs"><div><b>●</b>Today</div><div><b>▦</b>Calendar</div><div><b>✚</b>Log</div><div><b>◔</b>Insights</div><div class="on"><b>☺</b>Me</div></div></div></div>
+
+</div></div>
+<script>
+var c=document.getElementById('cal'),h='';
+['M','T','W','T','F','S','S'].forEach(function(x){h+='<span class="h">'+x+'</span>'});
+// Dec 2026 starts on Tuesday
+h+='<span></span>';
+for(var d=1;d<=31;d++){
+ var k='';
+ if(d>=9&&d<=13)k='p';else if(d>=22&&d<=26)k='pp';else if(d==14)k='o';else if(d>=10&&d<=16&&d!=14)k='f';
+ h+='<span class="'+k+'">'+d+'</span>';
+}
+c.innerHTML=h;
+</script>
+</body>
+</html>
