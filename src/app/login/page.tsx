@@ -1,11 +1,12 @@
 "use client"
 
+import React, { useState } from 'react'
 import { supabase } from '@/lib/supabase/client'
 
 export default function LoginPage() {
-  const [email, setEmail] = React.useState('')
-  const [password, setPassword] = React.useState('')
-  const [error, setError] = React.useState<string | null>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
 
   const handleGoogleSignIn = async () => {
     const { error } = await supabase.auth.signInWithOAuth({
@@ -14,11 +15,10 @@ export default function LoginPage() {
     if (error) setError(error.message)
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async () => {
     const { error } = await supabase.auth.signInWithPassword({
-      email: email,
-      password: password,
+      email,
+      password,
     })
     if (error) setError(error.message)
   }
@@ -33,7 +33,6 @@ export default function LoginPage() {
           Continue with Google
         </button>
         
-        {/* Email/Password Login */}
         {error && <p className="text-sm text-red-600 mb-4">{error}</p>}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="mb-3">
