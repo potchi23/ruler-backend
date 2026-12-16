@@ -1,16 +1,23 @@
-import React from 'react'
+"use client"
+
+import React, { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { dailyLogSchema } from '@/lib/validation/daily-log'
 
 export default function DailyTrackingPage() {
   const [formData, setFormData] = React.useState({
-    log_date: new Date().toISOString().split('T')[0],
+    log_date: '',
     flow_intensity: undefined as 'light' | 'medium' | 'heavy' | 'very_heavy' | undefined,
     pain_level: undefined as number | undefined,
     mood: undefined as 'low' | 'medium' | 'high' | undefined,
     energy_level: undefined as 1 | 2 | 3 | 4 | 5 | undefined,
     notes: '' as string,
   })
+
+  // Initialize date after mount (client-side only)
+  useEffect(() => {
+    setFormData(prev => ({ ...prev, log_date: new Date().toISOString().split('T')[0] }))
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
