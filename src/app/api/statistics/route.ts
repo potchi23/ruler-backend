@@ -1,98 +1,56 @@
 import { NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase/client'
-import { z } from 'zod'
+import { getSupabaseAdmin } from '@/lib/supabase/admin'
+import { dbError, serverError } from '@/lib/api/responses'
 
-const statisticsSchema = z.object({
-  user_id: z.string(),
-})
+const DAY_MS = 1000 * 60 * 60 * 24
 
-export async function GET(request: Request) {
-  const { data: { session} } = await supabase.auth.getSession()
+function average(values: number[]): number | null {
+  if (values.length === 0) return null
+  return Math.round((values.reduce((sum, v) => sum + v, 0) / values.length) * 10) / 10
+}
 
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+function standardDeviation(values: number[]): number | null {
+  if (values.length < 2) return null
+  const mean = values.reduce((sum, v) => sum + v, 0) / values.length
+  const variance = values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length
+  return Math.round(Math.sqrt(variance) * 10) / 10
+}
 
+export async function GET() {
   try {
-    // Fetch cycles for statistics
-    const { data: cycles, error: cyclesError } = await supabase
-      .from('cycles')
-      .select('*')
-      .eq('user_id', session.user.id)
-      .order('start_date', { ascending: false })
+    const db = getSupabaseAdmin()
 
-    if (cyclesError) {
-      return NextResponse.json({ error: cyclesError.message }, { status: 500 })
+    const [cyclesResult, logsResult] = await Promise.all([
+      db.from('cycles').select('start_date, period_length').order('start_date', { ascending: true }),
+      db.from('daily_logs').select('log_date'),
+    ])
+
+    if (cyclesResult.error) return dbError(cyclesResult.error)
+    if (logsResult.error) return dbError(logsResult.error)
+
+    const cycles = cyclesResult.data ?? []
+    const cycleLengths: number[] = []
+    for (let i = 1; i < cycles.length; i++) {
+      const previous = new Date(cycles[i - 1].start_date).getTime()
+      const current = new Date(cycles[i].start_date).getTime()
+      cycleLengths.push(Math.round((current - previous) / DAY_MS))
     }
 
-    // Fetch daily logs for statistics
-    const { data: logs, error: logsError } = await supabase
-      .from('daily_logs')
-      .select('*')
-      .eq('user_id', session.user.id)
-      .order('log_date', { ascending: false })
+    const periodLengths = cycles
+      .map((c) => c.period_length)
+      .filter((v): v is number => typeof v === 'number')
 
-    if (logsError) {
-      return NextResponse.json({ error: logsError.message }, { status: 500 })
-    }
-
-    // Calculate statistics
-    let averageCycleLength = 28
-    let averagePeriodLength = 5
-    let totalDaysTracked = 0
-    let totalDaysPeriod = 0
-    let cycleCount = 0
-
-    if (cycles && cycles.length >= 2) {
-      // Calculate average cycle length from historical data
-      const cycleLengths: number[] = []
-      for (let i = 1; i < cycles.length; i++) {
-        const prevEnd = new Date(cycles[i - 1].end_date).getTime()
-        const currStart = new Date(cycles[i].start_date).getTime()
-        const cycleDuration = Math.round((currStart - prevEnd) / (1000 * 60 * 60 * 24))
-        cycleLengths.push(cycleDuration)
-        cycleCount++
-      }
-      
-      if (cycleLengths.length > 0) {
-        const sum = cycleLengths.reduce((a, b) => a + b, 0)
-        averageCycleLength = Math.round(sum / cycleLengths.length)
-      }
-    }
-
-    if (cycles && cycles.length > 0) {
-      // Average period length from recorded cycles
-      const periodLengths: number[] = cycles
-        .filter((c: any) => c.period_length)
-        .map((c: any) => c.period_length!)
-      
-      if (periodLengths.length > 0) {
-        const sum = periodLengths.reduce((a, b) => a + b, 0)
-        averagePeriodLength = Math.round(sum / periodLengths.length)
-      }
-    }
-
-    // Count total days tracked from daily logs
-    if (logs) {
-      const uniqueDates = new Set(logs.map((l: any) => l.log_date))
-      totalDaysTracked = uniqueDates.size
-      
-      // Count period days
-      if (logs && logs.length > 0) {
-        totalDaysPeriod = logs.filter((l: any) => l.flow_intensity).length
-      }
-    }
-
-    const statistics = {
-      average_cycle_length: averageCycleLength,
-      average_period_length: averagePeriodLength,
-      cycle_count: cycleCount || cycles?.length || 0,
-      total_days_tracked: totalDaysTracked,
-      total_period_days: totalDaysPeriod,
-    }
-
-    return NextResponse.json({ statistics })
-  } catch (error) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({
+      statistics: {
+        cycle_count: cycles.length,
+        average_cycle_length: average(cycleLengths),
+        cycle_length_variability: standardDeviation(cycleLengths),
+        average_period_length: average(periodLengths),
+        cycle_lengths: cycleLengths,
+        days_logged: (logsResult.data ?? []).length,
+      },
+    })
+  } catch {
+    return serverError()
   }
 }

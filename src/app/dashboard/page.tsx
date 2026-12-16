@@ -1,50 +1,107 @@
-import { supabase } from '@/lib/supabase/client'
+"use client"
 
-export default async function Dashboard() {
-  // Get the current user session
-  const { data: { session } } = await supabase.auth.getSession()
+import { useEffect, useState } from 'react'
 
-  if (!session) {
-    return <p className="p-4">Please <a href="/login">log in</a> to view the dashboard.</p>
-  }
+type Prediction = {
+  currentCycleDay: number
+  currentPhase: string
+  estimatedNextPeriod: string
+  estimatedOvulation: string
+  estimatedFertileWindow: [string, string]
+  averageCycleLength: number
+  averagePeriodLength: number
+  daysUntilNextPeriod: number
+}
 
-  // Fetch user's cycles
-  const { data: cycles, error } = await supabase
-    .from('cycles')
-    .select('*')
-    .order('start_date', { ascending: false })
-    .limit(5)
+const PHASE_LABELS: Record<string, string> = {
+  menstruation: 'Menstruation',
+  follicular: 'Follicular',
+  ovulation: 'Ovulation window',
+  luteal: 'Luteal',
+}
 
-  if (error) {
-    return <p className="p-4">Error loading cycles: {error.message}</p>
-  }
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+export default function DashboardPage() {
+  const [prediction, setPrediction] = useState<Prediction | null>(null)
+  const [cycleCount, setCycleCount] = useState(0)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const [predictionRes, cyclesRes] = await Promise.all([
+          fetch('/api/predictions'),
+          fetch('/api/cycles'),
+        ])
+        if (!predictionRes.ok || !cyclesRes.ok) {
+          throw new Error('Could not load your cycle data.')
+        }
+        const predictionBody = await predictionRes.json()
+        const cyclesBody = await cyclesRes.json()
+        setPrediction(predictionBody.prediction)
+        setCycleCount(cyclesBody.data?.length ?? 0)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Something went wrong.')
+      } finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [])
 
   return (
-    <div className="min-h-screen p-4">
+    <div className="min-h-screen p-4 max-w-2xl mx-auto">
       <h1 className="text-2xl font-bold mb-4">Dashboard</h1>
-      
-      {session.user.id ? (
-        <div className="space-y-4">
-          <h2 className="text-xl font-medium">Welcome, {session.user.user_metadata.display_name || 'User'}</h2>
-          
-          {cycles && cycles.length > 0 ? (
-            <div>
-              <p className="text-sm text-muted-foreground">Recent cycles:</p>
-              <ul className="list-disc pl-5">
-                {cycles.map((cycle: any) => (
-                  <li key={cycle.id}>
-                    {cycle.start_date ? new Date(cycle.start_date).toLocaleDateString() : 'Unknown start'}
-                    {cycle.end_date ? ' - ' + new Date(cycle.end_date).toLocaleDateString() : ''}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No cycles recorded yet. Start by <a href="/daily-tracking">recording your first period.</a></p>
-          )}
+
+      {loading && <p className="text-sm text-gray-500">Loading…</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
+      {!loading && !error && cycleCount === 0 && (
+        <div className="rounded-2xl bg-white p-6 shadow-sm">
+          <p className="text-sm text-gray-600">
+            No period history yet. Predictions appear once cycles are recorded through the cycles API.
+          </p>
         </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">Loading user information...</p>
+      )}
+
+      {!loading && !error && prediction && cycleCount > 0 && (
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-gray-500">Next period (estimated)</p>
+            <p className="text-3xl font-semibold">{formatDate(prediction.estimatedNextPeriod)}</p>
+            <p className="text-sm text-gray-600 mt-1">
+              In about {Math.max(prediction.daysUntilNextPeriod, 0)} days
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="rounded-2xl bg-white p-6 shadow-sm">
+              <p className="text-sm text-gray-500">Cycle day</p>
+              <p className="text-2xl font-semibold">{prediction.currentCycleDay}</p>
+            </div>
+            <div className="rounded-2xl bg-white p-6 shadow-sm">
+              <p className="text-sm text-gray-500">Phase (estimated)</p>
+              <p className="text-2xl font-semibold">{PHASE_LABELS[prediction.currentPhase] ?? prediction.currentPhase}</p>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-white p-6 shadow-sm">
+            <p className="text-sm text-gray-500">Fertile window (estimated)</p>
+            <p className="font-medium">
+              {formatDate(prediction.estimatedFertileWindow[0])} – {formatDate(prediction.estimatedFertileWindow[1])}
+            </p>
+            <p className="text-sm text-gray-500 mt-3">Ovulation (estimated): {formatDate(prediction.estimatedOvulation)}</p>
+          </div>
+
+          <p className="text-xs text-gray-500">
+            All dates are estimates based on your logged history, not medical facts. This is not a method of
+            contraception or pregnancy prevention.
+          </p>
+        </div>
       )}
     </div>
   )

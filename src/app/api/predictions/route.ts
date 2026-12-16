@@ -1,51 +1,28 @@
 import { NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase/client'
-import { calculateCycle, CycleData } from '@/lib/cycle-calculations'
+import { getSupabaseAdmin } from '@/lib/supabase/admin'
+import { calculateCycle, type CycleData } from '@/lib/cycle-calculations'
+import { dbError, serverError } from '@/lib/api/responses'
 
-export async function GET(request: Request) {
-  const { data: { session} } = await supabase.auth.getSession()
-
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
-
+export async function GET() {
   try {
-    // Fetch cycles for prediction calculations
-    const { data: cycles, error } = await supabase
+    const { data, error } = await getSupabaseAdmin()
       .from('cycles')
       .select('*')
-      .eq('user_id', session.user.id)
       .order('start_date', { ascending: false })
-      .limit(6) // Get last 6 cycles for better accuracy
+      .limit(12)
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
+    if (error) return dbError(error)
 
-    // Fetch daily logs for additional context
-    const { data: logs, error: logsError } = await supabase
-      .from('daily_logs')
-      .select('*')
-      .eq('user_id', session.user.id)
-      .order('log_date', { ascending: false })
+    // The engine expects oldest-first history.
+    const cycles = ((data ?? []) as CycleData[]).slice().reverse()
+    const prediction = calculateCycle(cycles, new Date())
 
-    if (logsError) {
-      return NextResponse.json({ error: logsError.message }, { status: 500 })
-    }
-
-    // Calculate cycle predictions using the engine
-    const result = calculateCycle(cycles as CycleData[], new Date())
-
-    // Add additional context from daily logs
-    const predictionData = {
-      ...result,
-      daysSinceLastPeriod: result.daysSinceLastPeriod,
-      daysUntilNextPeriod: result.daysUntilNextPeriod,
-      // Add any additional insights from daily logs here
-    }
-
-    return NextResponse.json({ prediction: predictionData })
-  } catch (error) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    return NextResponse.json({
+      prediction,
+      disclaimer:
+        'Estimates based on your logged history. Not medical advice and not a method of contraception.',
+    })
+  } catch {
+    return serverError()
   }
 }

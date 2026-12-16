@@ -1,138 +1,122 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase/client'
-import { dailyLogSchema } from '@/lib/validation/daily-log'
+import { useEffect, useState, type FormEvent } from 'react'
+
+type FlowIntensity = 'light' | 'medium' | 'heavy' | 'very_heavy'
+type Mood = 'low' | 'medium' | 'high'
+
+const inputClass =
+  'w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500'
 
 export default function DailyTrackingPage() {
-  const [formData, setFormData] = React.useState({
-    log_date: '',
-    flow_intensity: undefined as 'light' | 'medium' | 'heavy' | 'very_heavy' | undefined,
-    pain_level: undefined as number | undefined,
-    mood: undefined as 'low' | 'medium' | 'high' | undefined,
-    energy_level: undefined as 1 | 2 | 3 | 4 | 5 | undefined,
-    notes: '' as string,
-  })
+  const [logDate, setLogDate] = useState('')
+  const [flow, setFlow] = useState<FlowIntensity | ''>('')
+  const [pain, setPain] = useState('')
+  const [mood, setMood] = useState<Mood | ''>('')
+  const [energy, setEnergy] = useState('')
+  const [notes, setNotes] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [status, setStatus] = useState<{ type: 'ok' | 'error'; text: string } | null>(null)
 
-  // Initialize date after mount (client-side only)
   useEffect(() => {
-    setFormData(prev => ({ ...prev, log_date: new Date().toISOString().split('T')[0] }))
+    // en-CA formats as YYYY-MM-DD in the user's local time zone.
+    setLogDate(new Date().toLocaleDateString('en-CA'))
   }, [])
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const validation = dailyLogSchema.safeParse(formData)
-    
-    if (!validation.success) {
-      alert('Please fill in all required fields')
-      return
+    setSaving(true)
+    setStatus(null)
+
+    const payload = {
+      log_date: logDate,
+      flow_intensity: flow || undefined,
+      pain_level: pain === '' ? undefined : Number(pain),
+      mood: mood || undefined,
+      energy_level: energy === '' ? undefined : Number(energy),
+      notes: notes.trim() || undefined,
     }
 
-    const { error } = await supabase
-      .from('daily_logs')
-      .insert({
-        user_id: (await supabase.auth.getSession()).data.session?.user.id,
-        log_date: validation.data.log_date,
-        flow_intensity: validation.data.flow_intensity,
-        pain_level: validation.data.pain_level,
-        mood: validation.data.mood,
-        energy_level: validation.data.energy_level,
-        notes: validation.data.notes,
+    try {
+      const res = await fetch('/api/logs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       })
 
-    if (error) {
-      alert('Error saving daily log: ' + error.message)
-    } else {
-      alert('Daily log saved successfully!')
+      if (res.ok) {
+        setStatus({ type: 'ok', text: 'Daily log saved.' })
+      } else if (res.status === 409) {
+        setStatus({ type: 'error', text: 'A log for this date already exists.' })
+      } else {
+        setStatus({ type: 'error', text: 'Could not save. Check the values and try again.' })
+      }
+    } catch {
+      setStatus({ type: 'error', text: 'Network error. Please try again.' })
+    } finally {
+      setSaving(false)
     }
   }
 
   return (
     <div className="min-h-screen p-4">
       <h1 className="text-2xl font-bold mb-4">Daily Tracking</h1>
-      
+
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-4">
         <div>
           <label className="block text-sm font-medium mb-2">Date</label>
-          <input 
-            type="date" 
-            value={formData.log_date} 
-            onChange={(e) => setFormData({ ...formData, log_date: e.target.value }) }
-            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-            required
-          />
+          <input type="date" value={logDate} onChange={(e) => setLogDate(e.target.value)} className={inputClass} required />
         </div>
-        
+
         <div>
-          <label className="block text-sm font-medium mb-2">Flow Intensity</label>
-          <select 
-            value={formData.flow_intensity} 
-            onChange={(e) => setFormData({ ...formData, flow_intensity: e.target.value as any }) }
-            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          >
-            <option value="">Select flow intensity</option>
+          <label className="block text-sm font-medium mb-2">Flow intensity</label>
+          <select value={flow} onChange={(e) => setFlow(e.target.value as FlowIntensity | '')} className={inputClass}>
+            <option value="">Not recorded</option>
             <option value="light">Light</option>
             <option value="medium">Medium</option>
             <option value="heavy">Heavy</option>
-            <option value="very_heavy">Very Heavy</option>
+            <option value="very_heavy">Very heavy</option>
           </select>
         </div>
-        
+
         <div>
-          <label className="block text-sm font-medium mb-2">Pain Level (0-10)</label>
-          <input 
-            type="number" 
-            min={0} 
-            max={10} 
-            value={formData.pain_level !== undefined ? String(formData.pain_level) : ''} 
-            onChange={(e) => setFormData({ ...formData, pain_level: Number(e.target.value) }) }
-            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
+          <label className="block text-sm font-medium mb-2">Pain level (0–10)</label>
+          <input type="number" min={0} max={10} value={pain} onChange={(e) => setPain(e.target.value)} className={inputClass} />
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium mb-2">Mood</label>
-          <select 
-            value={formData.mood} 
-            onChange={(e) => setFormData({ ...formData, mood: e.target.value as any }) }
-            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          >
-            <option value="">Select mood</option>
+          <select value={mood} onChange={(e) => setMood(e.target.value as Mood | '')} className={inputClass}>
+            <option value="">Not recorded</option>
             <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high">High</option>
           </select>
         </div>
-        
+
         <div>
-          <label className="block text-sm font-medium mb-2">Energy Level (1-5)</label>
-          <select 
-            value={formData.energy_level} 
-            onChange={(e) => setFormData({ ...formData, energy_level: (Number(e.target.value) as 1 | 2 | 3 | 4 | 5) || undefined }) }
-            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          >
-            <option value="">Select energy level</option>
-            <option value="1">1 - Very Low</option>
-            <option value="2">2 - Low</option>
-            <option value="3">3 - Moderate</option>
-            <option value="4">4 - High</option>
-            <option value="5">5 - Very High</option>
+          <label className="block text-sm font-medium mb-2">Energy level (1–5)</label>
+          <select value={energy} onChange={(e) => setEnergy(e.target.value)} className={inputClass}>
+            <option value="">Not recorded</option>
+            <option value="1">1 – Very low</option>
+            <option value="2">2 – Low</option>
+            <option value="3">3 – Moderate</option>
+            <option value="4">4 – High</option>
+            <option value="5">5 – Very high</option>
           </select>
         </div>
-        
+
         <div>
           <label className="block text-sm font-medium mb-2">Notes</label>
-          <textarea 
-            value={formData.notes} 
-            onChange={(e) => setFormData({ ...formData, notes: e.target.value }) }
-            className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 h-20 resize-y"
-            rows={3}
-            placeholder="Any symptoms or observations..."
-          ></textarea>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className={inputClass} placeholder="Any symptoms or observations…" />
         </div>
-        
-        <button type="submit" className="w-full bg-indigo-600 text-white py-3 px-4 rounded-md hover:opacity-90">
-          Save Daily Log
+
+        {status && (
+          <p className={`text-sm ${status.type === 'ok' ? 'text-green-700' : 'text-red-600'}`}>{status.text}</p>
+        )}
+
+        <button type="submit" disabled={saving} className="w-full bg-indigo-600 text-white py-3 px-4 rounded-md hover:opacity-90 disabled:opacity-50">
+          {saving ? 'Saving…' : 'Save daily log'}
         </button>
       </form>
     </div>

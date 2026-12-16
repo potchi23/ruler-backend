@@ -1,64 +1,43 @@
 import { NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase/client'
 import { z } from 'zod'
+import { getSupabaseAdmin } from '@/lib/supabase/admin'
+import { badRequest, dbError, serverError } from '@/lib/api/responses'
 
 const symptomSchema = z.object({
-  name: z.string().min(1),
-  category: z.string().optional(),
-  description: z.string().optional(),
+  name: z.string().trim().min(1).max(100),
+  category: z.string().max(100).nullable().optional(),
+  description: z.string().max(500).nullable().optional(),
 })
 
-export async function GET(request: Request) {
-  const { data: { session} } = await supabase.auth.getSession()
+export async function GET() {
+  try {
+    const { data, error } = await getSupabaseAdmin()
+      .from('symptoms')
+      .select('*')
+      .order('name', { ascending: true })
 
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (error) return dbError(error)
+    return NextResponse.json({ data })
+  } catch {
+    return serverError()
   }
-
-  const { data, error } = await supabase
-    .from('symptoms')
-    .select('*')
-    .eq('user_id', session.user.id)
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
-  }
-
-  return NextResponse.json({ data })
 }
 
 export async function POST(request: Request) {
-  const { data: { session} } = await supabase.auth.getSession()
-
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+  const body = await request.json().catch(() => null)
+  const parsed = symptomSchema.safeParse(body)
+  if (!parsed.success) return badRequest(parsed.error.flatten())
 
   try {
-    const body = await request.json()
-    const validation = symptomSchema.safeParse(body)
-
-    if (!validation.success) {
-      return NextResponse.json({ error: validation.error.format() }, { status: 400 })
-    }
-
-    const { data, error } = await supabase
+    const { data, error } = await getSupabaseAdmin()
       .from('symptoms')
-      .insert({
-        user_id: session.user.id,
-        name: validation.data.name,
-        category: validation.data.category,
-        description: validation.data.description,
-      })
+      .insert(parsed.data)
       .select()
       .single()
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
+    if (error) return dbError(error)
     return NextResponse.json({ data }, { status: 201 })
-  } catch (error) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  } catch {
+    return serverError()
   }
 }

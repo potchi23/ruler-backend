@@ -1,85 +1,60 @@
 import { NextResponse } from 'next/server'
-import { supabase } from '@/lib/supabase/client'
+import { getSupabaseAdmin } from '@/lib/supabase/admin'
+import { dailyLogSchema } from '@/lib/validation/daily-log'
+import { badRequest, dbError, notFound, serverError } from '@/lib/api/responses'
 
-export async function GET(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const { data: { session} } = await supabase.auth.getSession()
+type Context = { params: Promise<{ id: string }> }
 
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+export async function GET(_request: Request, context: Context) {
+  const { id } = await context.params
+  try {
+    const { data, error } = await getSupabaseAdmin()
+      .from('daily_logs')
+      .select('*')
+      .eq('id', id)
+      .single()
+
+    if (error) return dbError(error)
+    return NextResponse.json({ data })
+  } catch {
+    return serverError()
   }
-
-  const id = (await context.params).id
-  const { data, error } = await supabase
-    .from('daily_logs')
-    .select('*')
-    .eq('id', id)
-    .eq('user_id', session.user.id)
-    .single()
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 404 })
-  }
-
-  return NextResponse.json({ data })
 }
 
-export async function PATCH(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const { data: { session} } = await supabase.auth.getSession()
-
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-  }
+export async function PATCH(request: Request, context: Context) {
+  const { id } = await context.params
+  const body = await request.json().catch(() => null)
+  const parsed = dailyLogSchema.partial().safeParse(body)
+  if (!parsed.success) return badRequest(parsed.error.flatten())
 
   try {
-    const body = await request.json()
-    
-    const id = (await context.params).id
-    
-    const { data, error } = await supabase
+    const { data, error } = await getSupabaseAdmin()
       .from('daily_logs')
-      .update(body)
+      .update(parsed.data)
       .eq('id', id)
-      .eq('user_id', session.user.id)
       .select()
       .single()
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 })
-    }
-
+    if (error) return dbError(error)
     return NextResponse.json({ data })
-  } catch (error) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  } catch {
+    return serverError()
   }
 }
 
-export async function DELETE(
-  request: Request,
-  context: { params: Promise<{ id: string }> }
-) {
-  const { data: { session} } = await supabase.auth.getSession()
+export async function DELETE(_request: Request, context: Context) {
+  const { id } = await context.params
+  try {
+    const { data, error } = await getSupabaseAdmin()
+      .from('daily_logs')
+      .delete()
+      .eq('id', id)
+      .select('id')
 
-  if (!session) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    if (error) return dbError(error)
+    if (!data || data.length === 0) return notFound()
+    return NextResponse.json({ success: true })
+  } catch {
+    return serverError()
   }
-
-  const id = (await context.params).id
-  
-  const { error } = await supabase
-    .from('daily_logs')
-    .delete()
-    .eq('id', id)
-    .eq('user_id', session.user.id)
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 })
-  }
-
-  return NextResponse.json({ success: true })
 }
