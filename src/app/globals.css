@@ -1,60 +1,876 @@
-/* Tailwind directives */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-/* Custom properties */
+/* --------------------------------------------------------------------------
+   Design tokens (light / dark) — soft pink, lavender and cream
+   -------------------------------------------------------------------------- */
 :root {
-  --background: #fffaf0;
-  --foreground: #1e293b;
+  --bg: #eceaf0;
+  --card: #ffffff;
+  --ink: #2a2233;
+  --mute: #8a8196;
+  --pink: #ff5d8f;
+  --pink2: #ffe3ec;
+  --lav: #b9a5f5;
+  --lav2: #ece6fd;
+  --teal: #4cc9b0;
+  --line: #eee9f3;
+  --danger: #d6455d;
+  --overlay: rgba(28, 18, 40, 0.45);
+  --shadow: 0 10px 30px rgba(42, 22, 72, 0.1);
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0f172a;
-    --foreground: #f1f5f9;
-  }
+:root[data-theme="dark"] {
+  --bg: #16121c;
+  --card: #231d2c;
+  --ink: #f4eff9;
+  --mute: #a79eb5;
+  --pink2: #4a2434;
+  --lav2: #33294d;
+  --line: #2f2839;
+  --danger: #ff7b8e;
+  --overlay: rgba(0, 0, 0, 0.62);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Custom component styles */
-.card {
-  background: white;
-  border-radius: 8px;
-  padding: 1.5rem;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
-.btn {
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
-  font-size: 1rem;
-  font-weight: 500;
+button {
   cursor: pointer;
-  transition: opacity 0.2s;
 }
 
-.btn-primary {
-  background-color: #ec4899;
-  color: white;
-  border: none;
+a {
+  color: inherit;
+  text-decoration: none;
 }
 
-.btn-primary:hover {
-  opacity: 0.9;
+/* --------------------------------------------------------------------------
+   App shell & navigation
+   -------------------------------------------------------------------------- */
+.app-shell {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg);
 }
 
-.btn-secondary {
-  background-color: #a855f7;
-  color: white;
-  border: none;
+@media (min-width: 520px) {
+  .app-shell {
+    box-shadow: 0 0 0 1px var(--line);
+  }
 }
 
-.btn-secondary:hover {
-  opacity: 0.9;
+.tabs {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 460px;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+  padding: 8px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  font-size: 10px;
+  color: var(--mute);
+  text-align: center;
+  padding: 2px 0;
+  background: none;
+  border: 0;
+}
+
+.tab b {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.tab.on {
+  color: var(--pink);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Typography & cards
+   -------------------------------------------------------------------------- */
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 10px;
+  letter-spacing: -0.01em;
+}
+
+.sm {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.card {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--line);
+}
+
+.card-lav {
+  background: var(--lav2);
+}
+
+.card-pink {
+  background: var(--pink2);
+}
+
+.row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.avatar-btn {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Buttons, inputs, chips
+   -------------------------------------------------------------------------- */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  background: var(--pink);
+  color: #ffffff;
+  border: 0;
+  border-radius: 99px;
+  padding: 12px 16px;
+  font-weight: 700;
+  font-size: 14px;
+  text-align: center;
+  transition: transform 0.08s ease, opacity 0.15s ease;
+}
+
+.btn:hover {
+  opacity: 0.92;
+}
+
+.btn:active {
+  transform: scale(0.985);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.btn-ghost {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #ffffff;
+  border: 0;
+}
+
+.btn-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 99px;
+  padding: 8px 14px;
+  font-weight: 700;
+  font-size: 12px;
+  background: var(--pink);
+  color: #ffffff;
+  border: 0;
+  white-space: nowrap;
+}
+
+.btn-sm:disabled {
+  opacity: 0.5;
+}
+
+.btn-sm.ghost {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.btn-sm.soft {
+  background: var(--lav2);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.btn-sm.danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--line);
+}
+
+.input {
+  width: 100%;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 14px;
+  outline: none;
+}
+
+.input:focus {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 3px var(--pink2);
+}
+
+textarea.input {
+  resize: vertical;
+  min-height: 72px;
+}
+
+.input-label {
+  display: block;
+  font-size: 12px;
+  color: var(--mute);
+  margin-bottom: 4px;
+}
+
+.field-error {
+  font-size: 12px;
+  color: var(--danger);
+  margin-top: 4px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 99px;
+  padding: 6px 11px;
+  margin: 0 4px 6px 0;
+  font-size: 12px;
+  line-height: 1.3;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--lav);
+}
+
+.chip.on {
+  background: var(--pink2);
+  border-color: var(--pink);
+  color: var(--pink);
+  font-weight: 600;
+}
+
+.chip.lav.on {
+  background: var(--lav2);
+  border-color: var(--lav);
+  color: var(--ink);
+}
+
+.chip-add {
+  border-style: dashed;
+  color: var(--mute);
+}
+
+.chip input.sleep-input {
+  width: 34px;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: inherit;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.chip input.sleep-input::-webkit-outer-spin-button,
+.chip input.sleep-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Week strip & cycle ring (Today)
+   -------------------------------------------------------------------------- */
+.week {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.week .d {
+  width: 40px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--mute);
+}
+
+.week .d i {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  width: 32px;
+  height: 32px;
+  margin: 3px auto 0;
+  border-radius: 50%;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.week .d.p i {
+  background: var(--pink);
+  color: #ffffff;
+}
+
+.week .d.f i {
+  background: var(--lav2);
+}
+
+.week .d.o i {
+  background: var(--lav);
+  color: #ffffff;
+}
+
+.week .d.pp i {
+  border: 1.5px dashed var(--pink);
+  color: var(--pink);
+}
+
+.week .d.now i {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.ring-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 6px auto 12px;
+}
+
+.ring {
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transition: background 0.3s ease;
+}
+
+.ring-inner {
+  width: 152px;
+  height: 152px;
+  border-radius: 50%;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+}
+
+.ring-inner b {
+  font-size: 28px;
+  line-height: 1.15;
+}
+
+.ring-phase {
+  color: var(--lav);
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.ring-phase.menstruation {
+  color: var(--pink);
+}
+
+.ring-phase.follicular,
+.ring-phase.luteal {
+  color: var(--mute);
+}
+
+/* --------------------------------------------------------------------------
+   Calendar
+   -------------------------------------------------------------------------- */
+.cal {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+  font-size: 12px;
+}
+
+.cal .h {
+  color: var(--mute);
+  font-size: 10px;
+  padding: 4px 0;
+}
+
+.cal .day {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  padding: 0;
+}
+
+.cal .day.out {
+  visibility: hidden;
+}
+
+.cal .day.p {
+  background: var(--pink);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.cal .day.pp {
+  border: 1.5px dashed var(--pink);
+  color: var(--pink);
+  font-weight: 600;
+}
+
+.cal .day.f {
+  background: var(--lav2);
+}
+
+.cal .day.o {
+  background: var(--lav);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.cal .day.today {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.cal .day:not(.out):hover {
+  filter: brightness(0.95);
+}
+
+.leg {
+  display: flex;
+  gap: 10px;
+  font-size: 10px;
+  color: var(--mute);
+  margin: 8px 0 0;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.leg i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 3px;
+  vertical-align: -1px;
+}
+
+.leg i.dashed {
+  background: transparent;
+  border: 1.5px dashed var(--pink);
+}
+
+/* --------------------------------------------------------------------------
+   Insights bars
+   -------------------------------------------------------------------------- */
+.bars {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  height: 120px;
+  margin-top: 10px;
+}
+
+.bar-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bar-track {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+}
+
+.bar {
+  width: 100%;
+  background: var(--lav);
+  border-radius: 6px 6px 0 0;
+  min-height: 6px;
+}
+
+.bar.cur {
+  background: var(--pink);
+}
+
+.bar-label {
+  font-size: 10px;
+  color: var(--mute);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Secret Chat
+   -------------------------------------------------------------------------- */
+.post {
+  font-size: 13px;
+}
+
+.post .who {
+  font-weight: 700;
+  margin-bottom: 3px;
+  font-size: 12px;
+}
+
+.post .meta {
+  color: var(--mute);
+  margin-top: 8px;
+  font-size: 11px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.post .meta button {
+  background: none;
+  border: 0;
+  color: var(--mute);
+  padding: 2px 0;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.post .meta button.liked {
+  color: var(--pink);
+  font-weight: 600;
+}
+
+.thread {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.comment {
+  font-size: 12px;
+  padding: 6px 0;
+}
+
+.comment .who {
+  font-weight: 700;
+  margin-bottom: 1px;
+}
+
+/* --------------------------------------------------------------------------
+   Settings
+   -------------------------------------------------------------------------- */
+.set {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  width: 100%;
+  background: none;
+  border-left: 0;
+  border-right: 0;
+  border-top: 0;
+  text-align: left;
+  color: var(--ink);
+}
+
+.set:last-child {
+  border-bottom: 0;
+}
+
+.set-btn {
+  cursor: pointer;
+}
+
+.tg {
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--line);
+  position: relative;
+  border: 0;
+  padding: 0;
+  transition: background 0.15s ease;
+  cursor: pointer;
+}
+
+.tg::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: left 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.tg.on {
+  background: var(--teal);
+}
+
+.tg.on::after {
+  left: 18px;
+}
+
+.tg:disabled {
+  opacity: 0.5;
+}
+
+/* --------------------------------------------------------------------------
+   Bottom sheet, banners, toast, lock screen
+   -------------------------------------------------------------------------- */
+.sheet-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay);
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: fade-in 0.15s ease;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 460px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 22px 22px 0 0;
+  padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  animation: sheet-up 0.2s ease;
+  box-shadow: var(--shadow);
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.sheet-title {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.icon-btn {
+  background: var(--lav2);
+  color: var(--ink);
+  border: 0;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  flex: none;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--lav2);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.banner.warn {
+  background: var(--pink2);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 99px;
+  z-index: 60;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+}
+
+.pin-input {
+  width: 190px;
+  text-align: center;
+  font-size: 26px;
+  letter-spacing: 10px;
+  padding: 12px 8px 12px 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  outline: none;
+}
+
+.pin-input:focus {
+  border-color: var(--pink);
+  box-shadow: 0 0 0 3px var(--pink2);
+}
+
+.skeleton {
+  border-radius: 12px;
+  background: var(--line);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

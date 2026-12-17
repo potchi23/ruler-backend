@@ -5,8 +5,8 @@ import { badRequest, dbError, serverError } from '@/lib/api/responses'
 
 const symptomSchema = z.object({
   name: z.string().trim().min(1).max(100),
-  category: z.string().max(100).nullable().optional(),
-  description: z.string().max(500).nullable().optional(),
+  category: z.string().trim().max(100).nullable().optional(),
+  description: z.string().trim().max(500).nullable().optional(),
 })
 
 export async function GET() {
@@ -14,6 +14,7 @@ export async function GET() {
     const { data, error } = await getSupabaseAdmin()
       .from('symptoms')
       .select('*')
+      .order('category', { ascending: true })
       .order('name', { ascending: true })
 
     if (error) return dbError(error)
@@ -31,7 +32,7 @@ export async function POST(request: Request) {
   try {
     const { data, error } = await getSupabaseAdmin()
       .from('symptoms')
-      .insert(parsed.data)
+      .insert({ ...parsed.data, category: parsed.data.category ?? 'custom' })
       .select()
       .single()
 
